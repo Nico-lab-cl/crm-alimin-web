@@ -61,6 +61,7 @@ const GRUPOS: { titulo: string | null; categorias: { id: string; nombre: string 
     categorias: [
       { id: 'ali_respondido', nombre: 'Ali respondió' },
       { id: 'ali_postventa', nombre: 'Postventa' },
+      { id: 'ali_comercial', nombre: 'Comercial' },
       { id: 'ali_revisar', nombre: 'Para revisar' },
       { id: 'ali_pausada', nombre: 'Ali en pausa' },
       { id: 'ali_baja', nombre: 'Bajas' },
@@ -87,6 +88,7 @@ const ETIQUETA_ESTILO: Record<string, string> = {
   'Ali/Baja': 'bg-slate-100 text-slate-600 border-slate-200',
   'Ali/Ignorado': 'bg-slate-50 text-slate-400 border-slate-200',
   'Ali/Equipo': 'bg-emerald-100 text-emerald-700 border-emerald-200',
+  'Ali/Comercial': 'bg-sky-100 text-sky-800 border-sky-200',
 };
 
 interface Persona {
