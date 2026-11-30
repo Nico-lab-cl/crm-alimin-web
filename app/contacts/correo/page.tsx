@@ -39,6 +39,7 @@ import {
  */
 
 const FIRMA_GUARDADA = 'correo_firma_id';
+const NOMBRE_GUARDADO = 'correo_nombre';
 const INTERVALO_MS = 60_000;
 const MAX_ARCHIVO = 8 * 1024 * 1024;
 
@@ -299,8 +300,10 @@ export default function BandejaCorreoPage() {
   const [accionando, setAccionando] = useState(false);
   const archivoRef = useRef<HTMLInputElement>(null);
 
+  // Sin firma guardada se responde con el nombre escrito (el CRM móvil arma una firma simple).
+  const [nombreLibre, setNombreLibre] = useState('');
   const firma = firmas.find((f) => f.id === firmaId) || null;
-  const quien = firma ? firma.personal_info?.name || firma.name : '';
+  const quien = firma ? firma.personal_info?.name || firma.name : nombreLibre.trim();
 
   /* Lista */
   const cargarLista = useCallback(
@@ -365,7 +368,16 @@ export default function BandejaCorreoPage() {
         if (guardada && lista.some((f) => f.id === guardada)) setFirmaId(guardada);
       })
       .catch(() => {});
+    try {
+      setNombreLibre(window.localStorage.getItem(NOMBRE_GUARDADO) || '');
+    } catch {}
   }, []);
+  const escribirNombre = (v: string) => {
+    setNombreLibre(v);
+    try {
+      window.localStorage.setItem(NOMBRE_GUARDADO, v);
+    } catch {}
+  };
   const elegirFirma = (id: string) => {
     setFirmaId(id);
     try {
@@ -408,7 +420,7 @@ export default function BandejaCorreoPage() {
   const calificar = async (messageId: string, voto: 'bien' | 'mal' | null, correccion?: string) => {
     if (!hilo?.conversationId) return false;
     if (!quien) {
-      setAviso({ ok: false, texto: 'Elige tu firma abajo para que quede quién calificó.' });
+      setAviso({ ok: false, texto: 'Elige tu firma o escribe tu nombre abajo para que quede quién calificó.' });
       return false;
     }
     try {
@@ -477,7 +489,7 @@ export default function BandejaCorreoPage() {
 
   const enviar = async () => {
     if (!hilo) return;
-    if (!firma) return setAviso({ ok: false, texto: 'Elige con qué firma respondes.' });
+    if (!quien) return setAviso({ ok: false, texto: 'Elige tu firma o escribe tu nombre.' });
     if (!texto.trim()) return setAviso({ ok: false, texto: 'Escribe la respuesta.' });
     if (!window.confirm(`¿Enviar la respuesta a ${hilo.contraparte.email}? Ali quedará en pausa con este contacto.`)) return;
     setEnviando(true);
@@ -487,8 +499,8 @@ export default function BandejaCorreoPage() {
         threadId: hilo.id,
         texto,
         quien,
-        firmaHtml: firma.html_content,
-        firmaTexto: `--\n${quien}${firma.personal_info?.job_title ? `\n${firma.personal_info.job_title}` : ''}\nAlimin`,
+        firmaHtml: firma ? firma.html_content : null,
+        firmaTexto: firma ? `--\n${quien}${firma.personal_info?.job_title ? `\n${firma.personal_info.job_title}` : ''}\nAlimin` : null,
         documentos: docs,
         archivos: archivos.map(({ nombre, mime, base64 }) => ({ nombre, mime, base64 })),
       });
@@ -765,7 +777,7 @@ export default function BandejaCorreoPage() {
               <div className="flex items-center gap-2 mb-2 text-[12px]">
                 <span className="text-slate-500">Respondo como</span>
                 <select value={firmaId} onChange={(e) => elegirFirma(e.target.value)} className="border border-[#cbd6e2] rounded-md px-2 py-1 bg-white text-[#33475b]">
-                  <option value="">Elige tu firma…</option>
+                  <option value="">{firmas.length ? 'Sin firma guardada (escribe tu nombre)' : 'No hay firmas guardadas'}</option>
                   {firmas.map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.personal_info?.name || f.name}
@@ -773,11 +785,18 @@ export default function BandejaCorreoPage() {
                     </option>
                   ))}
                 </select>
-                {!firmas.length && (
-                  <Link href="/campaigns/signatures" className="text-emerald-700 hover:underline">
-                    Crear una firma
-                  </Link>
+                {!firma && (
+                  <input
+                    value={nombreLibre}
+                    onChange={(e) => escribirNombre(e.target.value)}
+                    placeholder="Tu nombre"
+                    maxLength={80}
+                    className="border border-[#cbd6e2] rounded-md px-2 py-1 w-40 outline-none focus:ring-2 focus:ring-emerald-100"
+                  />
                 )}
+                <Link href="/campaigns/signatures" target="_blank" className="text-emerald-700 hover:underline">
+                  {firmas.length ? 'Firmas' : 'Crear una firma'}
+                </Link>
                 <span className="ml-auto text-[11px] text-slate-400">Al enviar, Ali queda en pausa con este contacto.</span>
               </div>
               <textarea
