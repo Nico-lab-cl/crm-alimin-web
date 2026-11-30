@@ -204,7 +204,7 @@ export async function GET(
     //    createdAt es timestamp sin zona escrito en UTC por Prisma.
     try {
       const msgs = await queryMain(
-        `SELECT m.id, m.text, m."senderType", m."sourceType",
+        `SELECT m.id, m.text, m."senderType", m."sourceType", m."sourceId" AS gmail_id, m."postContent" AS asunto,
                 (m."createdAt" AT TIME ZONE 'UTC') AS fecha,
                 c.platform, u.name AS asesor, mm.kind AS adjunto
            FROM "Message" m
@@ -225,13 +225,17 @@ export async function GET(
               ? 'TikTok'
               : p === 'whatsapp'
                 ? 'WhatsApp'
-                : 'el chat de la web';
+                : p === 'correo'
+                  ? 'correo'
+                  : 'el chat de la web';
       const ADJUNTO: Record<string, string> = { image: '📷 Imagen', audio: '🎤 Audio', video: '🎬 Video' };
 
       for (const m of msgs.rows) {
         const delCliente = m.senderType === 'meta' || m.senderType === 'visitor';
         const texto = (m.text || '').trim();
-        const cuerpo = [m.adjunto ? ADJUNTO[m.adjunto] || 'Adjunto' : '', texto.length > 300 ? `${texto.slice(0, 297)}...` : texto]
+        // Correo (bandeja bienesraices@): el asunto va primero; en las notas, postContent no es asunto.
+        const asunto = m.platform === 'correo' && delCliente && m.asunto ? `Asunto: ${m.asunto}` : '';
+        const cuerpo = [asunto, m.adjunto ? ADJUNTO[m.adjunto] || 'Adjunto' : '', texto.length > 300 ? `${texto.slice(0, 297)}...` : texto]
           .filter(Boolean)
           .join(' · ');
         eventsList.push({
@@ -245,10 +249,16 @@ export async function GET(
               ? `Nota interna en ${canal(m.platform)}`
               : m.senderType === 'ali'
                 ? `Ali (IA) respondió por ${canal(m.platform)}`
-                : `${m.asesor || 'El asesor'} respondió por ${canal(m.platform)}`,
+                : m.platform === 'correo' && m.asunto
+                  ? `${String(m.asunto).replace(/ desde el CRM web$/, '')} por correo`
+                  : `${m.asesor || 'El asesor'} respondió por ${canal(m.platform)}`,
           description: cuerpo || '(mensaje sin texto)',
           date: new Date(m.fecha).toISOString(),
-          details: { platform: m.platform },
+          details: {
+            platform: m.platform,
+            // Abre el hilo en la bandeja de correo (solo mensajes que vinieron o salieron por Gmail).
+            ...(m.platform === 'correo' && m.gmail_id && m.sourceType !== 'EVENTO' ? { correo_url: `/contacts/correo?mensaje=${encodeURIComponent(m.gmail_id)}` } : {}),
+          },
         });
       }
     } catch (e) {

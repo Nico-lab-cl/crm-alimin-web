@@ -29,7 +29,8 @@ const navItems = [
       { name: 'Listas y Segmentos', href: '/contacts/lists' },
       { name: 'WhatsApp Evolution 💬', href: '/contacts/whatsapp' },
       { name: 'Chat Web 🌐', href: '/contacts/chat-web' },
-      { name: 'WhatsApp Ali 🤖', href: '/contacts/whatsapp-ali' }
+      { name: 'WhatsApp Ali 🤖', href: '/contacts/whatsapp-ali' },
+      { name: 'Correo bienesraices 📨', href: '/contacts/correo' }
     ]
   },
   { 

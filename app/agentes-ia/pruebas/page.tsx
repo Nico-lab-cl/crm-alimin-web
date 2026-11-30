@@ -23,7 +23,7 @@ interface Mensaje {
 interface Prueba {
   id: string;
   asesor: string;
-  canal: 'instagram' | 'facebook' | 'whatsapp';
+  canal: 'instagram' | 'facebook' | 'whatsapp' | 'correo';
   mensajes: Mensaje[];
   nota: string | null;
   buenas: number;
@@ -37,7 +37,7 @@ interface Datos {
   asesores: { asesor: string; n: number }[];
 }
 
-const CANAL: Record<string, string> = { instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp' };
+const CANAL: Record<string, string> = { instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', correo: 'Correo' };
 const diaHora = (s: string) =>
   new Date(s).toLocaleString('es-CL', { timeZone: 'America/Santiago', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 

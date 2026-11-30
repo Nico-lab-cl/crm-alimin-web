@@ -10,7 +10,7 @@ import { queryMain, queryMarketing } from '@/lib/db';
  * en una regla de conocimiento (nace "por revisar", como todo lo nuevo).
  */
 
-export type CanalPrueba = 'instagram' | 'facebook' | 'whatsapp';
+export type CanalPrueba = 'instagram' | 'facebook' | 'whatsapp' | 'correo';
 export type Voto = 'bien' | 'mal';
 
 export interface MensajePrueba {
@@ -36,7 +36,7 @@ export interface Prueba {
   updated_at: string;
 }
 
-const CANALES: CanalPrueba[] = ['instagram', 'facebook', 'whatsapp'];
+const CANALES: CanalPrueba[] = ['instagram', 'facebook', 'whatsapp', 'correo'];
 const MAX_MENSAJES = 120;
 const MAX_TEXTO = 4000;
 
@@ -185,7 +185,7 @@ export async function calificarChatReal(c: CalificacionReal) {
   const conv = await queryMain(`SELECT id, platform FROM "Conversation" WHERE id = $1`, [c.conversationId]);
   if (!conv.rowCount) throw new Error('Conversación no encontrada');
   const canal = CANALES.includes(conv.rows[0].platform) ? (conv.rows[0].platform as CanalPrueba) : null;
-  if (!canal) throw new Error('Solo se califican chats de Instagram, Facebook o WhatsApp');
+  if (!canal) throw new Error('Solo se califican chats de Instagram, Facebook, WhatsApp o correo');
 
   const msgs = await queryMain(
     `SELECT id, text, "senderType" AS emisor, "createdAt" AS creado

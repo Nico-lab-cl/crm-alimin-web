@@ -101,6 +101,8 @@ interface TimelineEvent {
   details?: {
     page_url?: string;
     form_data?: Record<string, unknown>;
+    /** Correo de bienesraices@: abre el hilo en la bandeja (app/contacts/correo). */
+    correo_url?: string;
   };
 }
 
@@ -1756,8 +1758,21 @@ export default function ContactsPage() {
                       {/* Línea de Tiempo de Actividades */}
                       <div className="space-y-4 pt-2 flex flex-col">
                         <div className="flex items-center justify-between">
-                          <h4 className="text-xs font-bold text-[#516f90] uppercase tracking-wider">Historial de Eventos</h4>
-                          
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-xs font-bold text-[#516f90] uppercase tracking-wider">Historial de Eventos</h4>
+                            {(selectedLead?.email || selectedLead?.Email) && (
+                              <a
+                                href={`/contacts/correo?q=${encodeURIComponent(String(selectedLead?.email || selectedLead?.Email))}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Todos los correos con este contacto en bienesraices@"
+                                className="text-[10px] font-semibold text-teal-700 hover:underline flex items-center gap-1"
+                              >
+                                <Mail className="w-3 h-3" /> Sus correos
+                              </a>
+                            )}
+                          </div>
+
                           {/* Filtro de Fechas */}
                           <div className="flex items-center gap-1.5 text-[11px]">
                             <input 
@@ -1843,6 +1858,19 @@ export default function ContactsPage() {
                                       </a>
                                     )}
                                     
+                                    {/* Correo: abrir el hilo completo en la bandeja */}
+                                    {event.details?.correo_url && (
+                                      <a
+                                        href={event.details.correo_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-[10px] text-teal-700 hover:underline flex items-center gap-1 font-semibold mt-1"
+                                      >
+                                        <Mail className="w-3 h-3 shrink-0" />
+                                        Abrir el correo en la bandeja
+                                      </a>
+                                    )}
+
                                     {/* Campos de formulario enviado */}
                                     {event.type === 'FORM_SUBMIT' && event.details?.form_data && (
                                       <div className="mt-2 bg-white/80 border border-slate-200/50 rounded-lg p-2 font-mono text-[10px] text-slate-600 max-h-32 overflow-y-auto">
