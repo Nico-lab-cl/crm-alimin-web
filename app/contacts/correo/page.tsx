@@ -60,6 +60,7 @@ const GRUPOS: { titulo: string | null; categorias: { id: string; nombre: string 
     titulo: 'Ali',
     categorias: [
       { id: 'ali_respondido', nombre: 'Ali respondió' },
+      { id: 'ali_redes', nombre: 'Desde redes' },
       { id: 'ali_postventa', nombre: 'Postventa' },
       { id: 'ali_comercial', nombre: 'Comercial' },
       { id: 'ali_revisar', nombre: 'Para revisar' },

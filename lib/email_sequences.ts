@@ -722,8 +722,13 @@ async function candidatosNuevos(disparador: 'NUEVO_META' | 'NUEVO_WEB'): Promise
              OR lower(COALESCE(source, '')) = ANY($3))`,
     [CAPTURA_NUEVO_HORAS, FUENTES_WEB, FUENTES_ALI]
   );
+  const conCorreoDeAli = await leadsConCorreoDeAli(res.rows.filter(esDeAliEnRedes).map((l: LeadFila) => l.id));
   const leads: LeadFila[] = res.rows.filter((l: LeadFila) => {
     if (!esLeadParaNutrir(l)) return false;
+    // Ali le escribe primero por correo (CRM móvil, correoSaliente.ts): ese
+    // lead entra después, desde el paso 2 (inscribirDesdeAli). Si Ali no le
+    // escribió en 24 h, entra normal, como respaldo.
+    if (esDeAliEnRedes(l) && (conCorreoDeAli.has(l.id) || Date.now() - new Date(l.creado).getTime() < DIA_MS)) return false;
     const deMeta = (l.source || '').toLowerCase() === 'meta' || vieneDeAnuncio(l) || esDeAli(l);
     return disparador === 'NUEVO_META' ? deMeta : !deMeta;
   });
@@ -732,6 +737,62 @@ async function candidatosNuevos(disparador: 'NUEVO_META' | 'NUEVO_WEB'): Promise
     7
   );
   return leads.map((l) => ({ lead: l, proyecto: proyectoDe(l, paginas.get(l.id)), desde: new Date(l.creado) }));
+}
+
+/* ── Leads a los que Ali escribió primero por correo (01-12-2026) ─────────
+ * Nicolás: cuando alguien da su correo en Instagram o Facebook, Ali le
+ * escribe primero (CRM móvil, lib/correoSaliente.ts, tabla
+ * ali_correos_salientes en la base principal) y le hace seguimiento a los 2
+ * y 5 días. Si nunca respondió, el día 7 entra a la "Bienvenida formulario
+ * Meta" desde el paso 2 (Ubicación), porque el paso 1 (proyecto, pie y cuota)
+ * ya se lo dio Ali. Si respondió, conversa con Ali y no entra. */
+const DIA_MS = 24 * 60 * 60 * 1000;
+const FUENTES_ALI_REDES = ['instagram - ia', 'facebook - ia'];
+const esDeAliEnRedes = (l: LeadFila) => FUENTES_ALI_REDES.includes((l.source || '').toLowerCase());
+
+async function leadsConCorreoDeAli(ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  try {
+    const res = await queryMain(`SELECT lead_id FROM public.ali_correos_salientes WHERE lead_id = ANY($1)`, [ids]);
+    return new Set(res.rows.map((r) => r.lead_id));
+  } catch {
+    return new Set(); // La tabla la crea el CRM móvil: puede no existir todavía.
+  }
+}
+
+/** Inscribe desde el paso 2 a quien no respondió a Ali en 7 días. Devuelve cuántos. */
+async function inscribirDesdeAli(secuencias: SecuenciaFila[]): Promise<number> {
+  const bienvenidas = secuencias.filter((s) => s.disparador === 'NUEVO_META' && s.pasos.length > 1);
+  if (!bienvenidas.length) return 0;
+  let filas: { lead_id: string }[] = [];
+  try {
+    const res = await queryMain(
+      `SELECT lead_id FROM public.ali_correos_salientes
+        WHERE estado = 'terminado' AND enviado_at <= now() - interval '7 days'
+          AND enviado_at > now() - interval '30 days'`
+    );
+    filas = res.rows;
+  } catch {
+    return 0;
+  }
+  if (!filas.length) return 0;
+  const leads = await leadsPorId(filas.map((f) => f.lead_id));
+  let total = 0;
+  for (const lead of Array.from(leads.values())) {
+    if (!esLeadParaNutrir(lead)) continue;
+    const proyecto = proyectoDe(lead);
+    const s = bienvenidas.find((x) => !x.proyecto || x.proyecto === proyecto);
+    if (!s) continue;
+    const segundo = s.pasos[1];
+    const ins = await queryMarketing(
+      `INSERT INTO email_sequence_enrollments (sequence_id, lead_id, email, proyecto, pasos_enviados, proximo_envio_at)
+       VALUES ($1, $2, $3, $4, 1, $5)
+       ON CONFLICT (sequence_id, lead_id) DO NOTHING`,
+      [s.id, lead.id, lead.email.trim(), proyecto, siguienteEnVentana(new Date(), segundo.ventana)]
+    );
+    total += ins.rowCount || 0;
+  }
+  return total;
 }
 
 async function candidatosAbandono(): Promise<Candidato[]> {
@@ -1541,7 +1602,7 @@ async function pasada(): Promise<ResultadoPasada> {
   if (activas.length === 0) return { activas: 0, inscritos: 0, salidas: 0, enviados: 0, corridos: 0, ms: 0 };
 
   const salidas = await revisarSalidas();
-  const inscritos = await inscribir(activas);
+  const inscritos = (await inscribir(activas)) + (await inscribirDesdeAli(activas));
   await devolverDespiertos();
   const { enviados, corridos } = await enviarPendientes(activas);
   return { activas: activas.length, inscritos, salidas, enviados, corridos, ms: Date.now() - t0 };
