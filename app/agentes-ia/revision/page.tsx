@@ -22,6 +22,7 @@ const CRITERIOS: Record<string, string> = {
   sono_a_bot: 'Sonó a bot',
   pidio_de_mas: 'Pidió datos de más',
   derivacion: 'Derivación',
+  marcado_por_asesor: 'Un asesor la marcó 👎',
 };
 const CANAL: Record<string, string> = { web: 'Chat web', instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp' };
 const GRAVEDAD: Record<string, string> = {
@@ -51,6 +52,7 @@ interface Fila {
   caso_id?: number | null;
   regla_id?: string | null;
   regla_estado?: string | null;
+  votos_asesores?: number;
 }
 interface Semana {
   semana: string;
@@ -293,6 +295,11 @@ function FilaConversacion({
               {f.abandono && <span className="ml-2 text-[11px] font-bold text-rose-700">dejó de responder</span>}
               {f.regla_estado === 'aprobada' && <span className="ml-2 text-[11px] font-bold text-emerald-700">Ali aprendió</span>}
               {f.regla_id && f.regla_estado !== 'aprobada' && <span className="ml-2 text-[11px] font-bold text-amber-700">regla por aprobar</span>}
+              {(f.votos_asesores ?? 0) > 0 && (
+                <span className="ml-2 text-[11px] font-bold text-sky-700" title="El juez tomó en cuenta los 👍/👎 de los asesores en este chat">
+                  calificado por asesores
+                </span>
+              )}
               {f.caso_id && <span className="ml-2 text-[11px] font-bold text-emerald-700">caso de prueba #{f.caso_id}</span>}
             </p>
             <p className="text-xs text-[#516f90] truncate">
@@ -429,7 +436,9 @@ export default function RevisionPage() {
           <p className="text-sm text-[#516f90] mt-1">
             Cada lunes un juez revisa las conversaciones reales de Ali de los últimos 7 días con una pauta fija. Marca cada caso
             como <b>error real</b> o <b>falso aviso</b>. En los reales el juez propone una regla: al aprobarla, Ali aprende y deja de
-            cometer ese error, y queda un caso de prueba que lo comprueba. Los falsos sirven para afinar al juez.
+            cometer ese error, y queda un caso de prueba que lo comprueba. El juez califica con el criterio del equipo: las
+            correcciones 👎 y aprobaciones 👍 de los asesores (pruebas y chats reales) y tus marcas de los últimos 60 días, así que
+            un falso aviso no se vuelve a marcar.
           </p>
         </div>
         <button
