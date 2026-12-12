@@ -567,7 +567,8 @@ export async function resumenGasto() {
     FROM ia_uso`);
   const porAgente = await queryMarketing(`
     SELECT agente, modelo, COALESCE(SUM(costo_usd), 0) AS costo, COUNT(*) AS llamadas,
-           SUM(input_tokens + cache_read_tokens + cache_write_tokens) AS entrada, SUM(output_tokens) AS salida
+           SUM(input_tokens + cache_read_tokens + cache_write_tokens) AS entrada, SUM(output_tokens) AS salida,
+           SUM(cache_read_tokens) AS cache_lectura, SUM(cache_write_tokens) AS cache_escritura
       FROM ia_uso WHERE created_at >= ${INICIO_MES}
      GROUP BY agente, modelo ORDER BY costo DESC`);
   const porCanal = await queryMarketing(`
@@ -614,6 +615,8 @@ export async function resumenGasto() {
       llamadas: Number(r.llamadas),
       entrada: Number(r.entrada || 0),
       salida: Number(r.salida || 0),
+      cacheLectura: Number(r.cache_lectura || 0),
+      cacheEscritura: Number(r.cache_escritura || 0),
     })),
     porCanal: porCanal.rows.map((r) => ({ canal: r.canal, costo: Number(r.costo), conversaciones: Number(r.conversaciones) })),
     porDia: porDia.rows.map((r) => ({ dia: r.dia, agente: r.agente, costo: Number(r.costo) })),

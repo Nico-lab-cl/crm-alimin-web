@@ -270,6 +270,7 @@ function GastoAgente({ agente, gasto }: { agente: Agente; gasto: Gasto | null })
               <th className="py-1">Modelo</th>
               <th className="py-1 text-right">Tokens entrada</th>
               <th className="py-1 text-right">Tokens salida</th>
+              <th className="py-1 text-right" title="Parte de la entrada que se leyó del caché (cuesta un 10 %). Si es baja y la escrita es alta, el caché no se está aprovechando.">Del caché</th>
               <th className="py-1 text-right">Costo</th>
             </tr>
           </thead>
@@ -279,6 +280,12 @@ function GastoAgente({ agente, gasto }: { agente: Agente; gasto: Gasto | null })
                 <td className="py-1.5">{modeloCorto(f.modelo)}</td>
                 <td className="py-1.5 text-right tabular-nums">{f.entrada.toLocaleString('es-CL')}</td>
                 <td className="py-1.5 text-right tabular-nums">{f.salida.toLocaleString('es-CL')}</td>
+                <td
+                  className="py-1.5 text-right tabular-nums"
+                  title={`Leído del caché: ${(f.cacheLectura ?? 0).toLocaleString('es-CL')} · escrito en el caché: ${(f.cacheEscritura ?? 0).toLocaleString('es-CL')}`}
+                >
+                  {f.entrada ? `${Math.round(((f.cacheLectura ?? 0) / f.entrada) * 100)} %` : '—'}
+                </td>
                 <td className="py-1.5 text-right tabular-nums font-semibold">{usd(f.costo)}</td>
               </tr>
             ))}

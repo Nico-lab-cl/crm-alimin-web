@@ -65,7 +65,17 @@ export interface Gasto {
   costoPorConversacion: number | null;
   visitasMes: number | null;
   costoPorVisita: number | null;
-  porAgente: { agente: string; modelo: string; costo: number; llamadas: number; entrada: number; salida: number }[];
+  porAgente: {
+    agente: string;
+    modelo: string;
+    costo: number;
+    llamadas: number;
+    entrada: number;
+    salida: number;
+    /** Tokens de entrada leídos del caché y escritos en él (incluidos en "entrada"). */
+    cacheLectura?: number;
+    cacheEscritura?: number;
+  }[];
   porCanal: { canal: string; costo: number; conversaciones: number }[];
   porDia: { dia: string; agente: string; costo: number }[];
   precios: Precio[];
