@@ -106,6 +106,28 @@ export async function register() {
       console.log('[revision-ali] Apagada por REVISION_ALI_ACTIVA=false.');
     }
 
+    // Ali aprende de las respuestas manuales del equipo en las redes
+    // (lib/aprendizaje_ali.ts). Se apaga con APRENDIZAJE_ALI_ACTIVO=false.
+    const { aprendizajeActivo, pasadaAprendizaje } = await import('./lib/aprendizaje_ali');
+    if (aprendizajeActivo()) {
+      const aprender = async () => {
+        try {
+          const r = await pasadaAprendizaje();
+          if (r.leidas || r.errores) {
+            console.log(`[aprendizaje] ${r.leidas} respuestas manuales leídas: ${r.solas} aprendidas, ${r.porAprobar} por aprobar, ${r.errores} errores.`);
+          }
+        } catch (error) {
+          // Nunca se relanza: mataría el temporizador hasta el próximo reinicio.
+          console.error('[aprendizaje] Falló la pasada:', error);
+        }
+      };
+      setTimeout(aprender, PRIMERA_PASADA_MS).unref?.();
+      setInterval(aprender, 60 * 1000).unref?.();
+      console.log('[aprendizaje] Activo: una revisión por minuto.');
+    } else {
+      console.log('[aprendizaje] Apagado (APRENDIZAJE_ALI_ACTIVO=false, o falta IA_SECRET o la key).');
+    }
+
     // Director de la Oficina IA (lib/oficina_director.ts): cada 15 minutos de
     // día, Haiku decide qué piensan y de qué conversan los agentes en la
     // oficina. Se apaga con OFICINA_DIRECTOR_ACTIVO=false.

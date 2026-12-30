@@ -98,7 +98,7 @@ Cómo calificas
 const SITIO = (process.env.ALI_SITIO_URL || 'https://aliminspa.cl').replace(/\/+$/, '');
 
 /** La ficha completa de Ali (la misma que lee ella), desde el sitio. */
-async function fichaDeAli(): Promise<{ texto: string; version: string }> {
+export async function fichaDeAli(): Promise<{ texto: string; version: string }> {
   const secreto = process.env.IA_SECRET;
   if (!secreto) throw new Error('Falta IA_SECRET para leer la ficha de Ali');
   const res = await fetch(`${SITIO}/api/ali/ficha`, { headers: { 'x-ia-secret': secreto }, signal: AbortSignal.timeout(20_000) });
@@ -269,7 +269,7 @@ interface Calificacion {
 }
 
 let cliente: Anthropic | null = null;
-function claveRevision() {
+export function claveRevision() {
   return (
     process.env.ANTHROPIC_API_KEY_REVISION ||
     process.env.ANTHROPIC_API_KEY_INVESTIGACION ||
