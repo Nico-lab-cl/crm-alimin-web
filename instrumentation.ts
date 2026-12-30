@@ -42,6 +42,24 @@ export async function register() {
     setInterval(revisarMasivos, 60 * 1000).unref?.();
     console.log('[masivos] Programados activos: una revisión por minuto.');
 
+    // Correos de año nuevo 2027 (lib/campanas_ano_nuevo.ts): a las 00:00 de
+    // Chile, por eso revisa cada 10 segundos. Antes de la hora solo mira el
+    // reloj. Se apaga con ANO_NUEVO_ACTIVO=false.
+    const { anoNuevoActivo, asegurarCampanasAnoNuevo, revisarAnoNuevo } = await import('./lib/campanas_ano_nuevo');
+    if (anoNuevoActivo()) {
+      const saludar = () => {
+        revisarAnoNuevo().catch((error) => console.error('[ano-nuevo] Falló la revisión:', error));
+      };
+      // Deja las dos campañas creadas en el panel, para verlas y probarlas antes.
+      setTimeout(() => {
+        asegurarCampanasAnoNuevo().catch((error) => console.error('[ano-nuevo] No se pudieron crear las campañas:', error));
+      }, PRIMERA_PASADA_MS / 2).unref?.();
+      setInterval(saludar, 10 * 1000).unref?.();
+      console.log('[ano-nuevo] Correos programados para las 00:00 del 1 de enero de 2027 (Chile).');
+    } else {
+      console.log('[ano-nuevo] Apagado por ANO_NUEVO_ACTIVO=false.');
+    }
+
     // Calificador IA (lib/calificador_ia.ts): sin CALIFICADOR_ACTIVO=true no corre.
     const { calificadorConfigurado, pasadaCalificadorSinSolapar } = await import('./lib/calificador_ia');
     if (calificadorConfigurado()) {

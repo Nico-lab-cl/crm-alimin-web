@@ -609,7 +609,7 @@ function slugCampana(title: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-function rewriteHtmlLinks(html: string, logId: string, appUrl: string): string {
+export function rewriteHtmlLinks(html: string, logId: string, appUrl: string): string {
   if (!html) return html;
   
   // Exclude mailto, tel, # anchors, javascript, etc.
