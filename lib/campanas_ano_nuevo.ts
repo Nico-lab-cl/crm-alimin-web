@@ -9,7 +9,7 @@
  *   PROGRAMADA -> ENVIANDO -> LANZADA   (VENCIDA si el CRM estuvo abajo hasta el mediodía)
  *
  * - Clientes: la lista la entrega el portal de pagos
- *   (GET /api/webhooks/clientes-correo con PORTAL_CLIENTES_SECRET). No se
+ *   (GET /api/webhooks/clientes-correo, con la firma de firma_portal.ts). No se
  *   guardan en Lead ni pasan por las secuencias. Un correo por dirección
  *   aunque la persona tenga varios terrenos.
  * - Leads: toda la base que recibe masivos, más los que están en Visita o
@@ -27,6 +27,7 @@ import { getTodaySentCount, rewriteHtmlLinks } from './batch_engine';
 import { agregarUtm, appendUnsubscribeFooter, isValidEmailSyntax, optimizeHtmlForDarkMode } from './email_utils';
 import { emailsDormidos } from './email_sequences';
 import { ESTADOS_CLIENTE } from './lead_score';
+import { firmarPara } from './firma_portal';
 import { CORREO_CLIENTES, CORREO_LEADS, ponerNombre } from './correos_ano_nuevo';
 
 /** 00:00 del 1 de enero de 2027 en Chile (horario de verano, UTC-3). */
@@ -109,11 +110,9 @@ export function asegurarCampanasAnoNuevo(): Promise<Record<Clave, string>> {
 
 /** Clientes según el portal de pagos. Lanza error si no se pudo leer o vino vacía. */
 export async function clientesDelPortal(): Promise<Array<{ email: string; nombre: string | null }>> {
-  const secreto = process.env.PORTAL_CLIENTES_SECRET;
-  if (!secreto) throw new Error('Falta PORTAL_CLIENTES_SECRET en el Entorno del CRM web');
   const base = (process.env.PORTAL_PAGOS_URL || 'https://pagos.aliminspa.cl').replace(/\/+$/, '');
   const res = await fetch(`${base}/api/webhooks/clientes-correo`, {
-    headers: { Authorization: `Bearer ${secreto}` },
+    headers: { Authorization: `Bearer ${firmarPara('clientes-correo')}` },
     cache: 'no-store',
     redirect: 'manual',
     signal: AbortSignal.timeout(20000),
