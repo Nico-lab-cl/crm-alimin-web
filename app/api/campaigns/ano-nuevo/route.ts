@@ -51,6 +51,7 @@ export async function GET() {
         detalle: de(ids.leads)?.programado_detalle,
         asunto: de(ids.leads)?.subject,
         destinatarios: aLeads.destinatarios.length,
+        noAbren: aLeads.noAbren,
         fuera: aLeads.fuera,
       },
     });

@@ -12,8 +12,9 @@
  *   (GET /api/webhooks/clientes-correo, con la firma de firma_portal.ts). No se
  *   guardan en Lead ni pasan por las secuencias. Un correo por dirección
  *   aunque la persona tenga varios terrenos.
- * - Leads: toda la base que recibe masivos, más los que están en Visita o
- *   Reservado, menos los clientes, por estado y por correo.
+ * - Leads: todos los que tienen correo, también los que no abren (email_sunset),
+ *   que en los demás masivos quedan fuera. Nico lo pidió así para este saludo
+ *   (31-12-2026). Esos van al final. Fuera solo bajas, rebotes y clientes.
  * - Nadie recibe dos veces: antes de cada envío se anota en campaign_logs solo
  *   si ese correo no está. Si el proceso se reinicia a la mitad, sigue con
  *   los que faltan.
@@ -37,7 +38,8 @@ const HORA_LIMITE = new Date('2027-01-01T12:00:00-03:00');
 /** Los leads esperan la lista de clientes hasta esta hora, para no saludar a un cliente como lead. */
 const LEADS_ESPERAN_HASTA = new Date('2027-01-01T00:30:00-03:00');
 
-const PAUSA_MS = 1000;
+/** Unos 32.700 leads: con esta pausa terminan cerca de las 07:00. */
+const PAUSA_MS = 600;
 const LIMITE_DIARIO = 50000;
 const REVISAR_CANCELACION_CADA = 25;
 const SIN_LEAD = '00000000-0000-0000-0000-000000000000';
@@ -128,8 +130,10 @@ export async function clientesDelPortal(): Promise<Array<{ email: string; nombre
 
 export interface Resumen {
   destinatarios: Destinatario[];
-  /** Fuera por correo mal escrito, baja o rebote (y dormidos, en los leads). */
+  /** Fuera por correo mal escrito, baja o rebote. */
   fuera: number;
+  /** Cuántos de los destinatarios no abren correos (solo leads). */
+  noAbren?: number;
 }
 
 export async function destinatariosClientes(
@@ -172,14 +176,15 @@ export async function destinatariosLeads(correosClientes: Set<string>): Promise<
     [ESTADOS_CLIENTE]
   );
   const dormidos = new Set(Array.from(await emailsDormidos()).map(normal));
-  const destinatarios: Destinatario[] = [];
+  const abren: Destinatario[] = [];
+  const noAbren: Destinatario[] = [];
   let fuera = 0;
   for (const r of res.rows) {
     if (r.cliente || correosClientes.has(r.email)) continue;
-    if (r.no_escribir || dormidos.has(r.email) || !isValidEmailSyntax(r.email)) fuera++;
-    else destinatarios.push({ email: r.email, nombre: r.nombre, leadId: r.id });
+    if (r.no_escribir || !isValidEmailSyntax(r.email)) fuera++;
+    else (dormidos.has(r.email) ? noAbren : abren).push({ email: r.email, nombre: r.nombre, leadId: r.id });
   }
-  return { destinatarios, fuera };
+  return { destinatarios: [...abren, ...noAbren], fuera, noAbren: noAbren.length };
 }
 
 // ---------------------------------------------------------------------------
@@ -306,7 +311,14 @@ async function lanzar(clave: Clave, id: string, ahora: Date, pausaMs: number): P
       ? await destinatariosClientes(clientes)
       : await destinatariosLeads(new Set(clientes.map((c) => c.email)));
   const cupo = Math.max(0, LIMITE_DIARIO - (await getTodaySentCount()));
-  const lista = destinatarios.slice(0, cupo);
+  // Sin los que ya lo recibieron: tras un reinicio, el cupo que queda es solo para los que faltan.
+  const ya = await queryMarketing(
+    `SELECT DISTINCT lower(email) AS email FROM campaign_logs
+      WHERE campaign_id = $1 AND is_test IS NOT TRUE AND status <> 'FAILED'`,
+    [id]
+  );
+  const recibidos = new Set(ya.rows.map((r: { email: string }) => r.email));
+  const lista = destinatarios.filter((d) => !recibidos.has(d.email)).slice(0, cupo);
 
   const tomada = await queryMarketing(
     `UPDATE campaigns SET programado_estado = 'ENVIANDO', programado_detalle = $2
