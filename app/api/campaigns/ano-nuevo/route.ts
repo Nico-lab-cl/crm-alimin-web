@@ -5,6 +5,7 @@ import {
   anoNuevoActivo,
   asegurarCampanasAnoNuevo,
   clientesDelPortal,
+  conCopias,
   destinatariosClientes,
   destinatariosLeads,
 } from '@/lib/campanas_ano_nuevo';
@@ -33,6 +34,10 @@ export async function GET() {
         Object.values(ids),
       ]),
     ]);
+    const [cClientes, cLeads] = await Promise.all([
+      conCopias(ids.clientes, aClientes.destinatarios),
+      conCopias(ids.leads, aLeads.destinatarios),
+    ]);
     const de = (id: string) => campanas.rows.find((r) => r.id === id);
     const listo = anoNuevoActivo() && portal === 'OK' && Boolean(process.env.N8N_WEBHOOK_URL);
     return NextResponse.json({
@@ -43,14 +48,16 @@ export async function GET() {
         estado: de(ids.clientes)?.programado_estado,
         detalle: de(ids.clientes)?.programado_detalle,
         asunto: de(ids.clientes)?.subject,
-        destinatarios: aClientes.destinatarios.length,
+        destinatarios: cClientes.lista.length,
+        copiasEquipo: cClientes.copias,
         fuera: aClientes.fuera,
       },
       leads: {
         estado: de(ids.leads)?.programado_estado,
         detalle: de(ids.leads)?.programado_detalle,
         asunto: de(ids.leads)?.subject,
-        destinatarios: aLeads.destinatarios.length,
+        destinatarios: cLeads.lista.length,
+        copiasEquipo: cLeads.copias,
         noAbren: aLeads.noAbren,
         fuera: aLeads.fuera,
       },

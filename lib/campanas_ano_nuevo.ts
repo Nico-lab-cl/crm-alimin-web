@@ -19,6 +19,9 @@
  *   si ese correo no está. Si el proceso se reinicia a la mitad, sigue con
  *   los que faltan.
  *
+ * - Quien recibió la prueba de un correo recibe también el real, de los primeros:
+ *   así el equipo ve que salió a la hora sin escribir direcciones acá.
+ *
  * Se frena con ANO_NUEVO_ACTIVO=false, o poniendo programado_estado =
  * 'CANCELADA' en la campaña (se revisa durante el envío, no solo al partir).
  */
@@ -187,6 +190,19 @@ export async function destinatariosLeads(correosClientes: Set<string>): Promise<
   return { destinatarios: [...abren, ...noAbren], fuera, noAbren: noAbren.length };
 }
 
+/** Los que recibieron la prueba de este correo, primero y una sola vez. */
+export async function conCopias(campaignId: string, destinatarios: Destinatario[]): Promise<{ lista: Destinatario[]; copias: number }> {
+  const res = await queryMarketing(
+    `SELECT DISTINCT lower(trim(email)) AS email FROM campaign_logs WHERE campaign_id = $1 AND is_test IS TRUE`,
+    [campaignId]
+  );
+  const equipo = new Set<string>(res.rows.map((r: { email: string }) => r.email).filter(isValidEmailSyntax));
+  const copias = Array.from(equipo).map(
+    (email) => destinatarios.find((d) => d.email === email) || { email, nombre: null, leadId: null }
+  );
+  return { lista: [...copias, ...destinatarios.filter((d) => !equipo.has(d.email))], copias: copias.length };
+}
+
 // ---------------------------------------------------------------------------
 // Envío
 // ---------------------------------------------------------------------------
@@ -318,7 +334,7 @@ async function lanzar(clave: Clave, id: string, ahora: Date, pausaMs: number): P
     [id]
   );
   const recibidos = new Set(ya.rows.map((r: { email: string }) => r.email));
-  const lista = destinatarios.filter((d) => !recibidos.has(d.email)).slice(0, cupo);
+  const lista = (await conCopias(id, destinatarios)).lista.filter((d) => !recibidos.has(d.email)).slice(0, cupo);
 
   const tomada = await queryMarketing(
     `UPDATE campaigns SET programado_estado = 'ENVIANDO', programado_detalle = $2

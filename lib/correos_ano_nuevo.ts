@@ -6,7 +6,8 @@
  *
  * El de clientes es solo un saludo: no habla de cuotas, pagos ni promociones,
  * porque también les llega a quienes están en mora y a quienes ya terminaron
- * de pagar. El de leads invita a visitar los terrenos, sin precios.
+ * de pagar. El de leads también es solo un saludo: Nico pidió sacar la invitación
+ * a visitar y los botones de agenda (31-12-2026).
  *
  * Las imágenes son ano-nuevo-*.jpg en public/img/sec, a 1200 px (el doble de
  * como se ven). Como el mensaje va dentro de ellas, el alt lo repite completo:
@@ -39,7 +40,7 @@ const REDES = [
 
 /**
  * Enlace al sitio con sus UTM. El contenido dice qué parte del correo se tocó
- * ("boton-agendar-lomas"), así se comparan los botones entre sí. Va con "&" y no
+ * ("portada", "firma"), así se comparan las partes entre sí. Va con "&" y no
  * "&amp;" porque el enlace de seguimiento copia la dirección tal cual.
  */
 function conUtm(ruta: string, campana: string, contenido: string): string {
@@ -104,6 +105,9 @@ function marco(campana: string, preheader: string, filas: string[], pie = ''): s
 </body></html>`;
 }
 
+/** Van en los dos correos. */
+const DESEOS = fila({ img: 'clientes-deseos', alt: 'Este 2027 te deseamos salud, familia y proyectos.' });
+
 export const CORREO_CLIENTES = {
   nombre: 'Año nuevo 2027 · Clientes (sale solo el 01-01 a las 00:00)',
   asunto: '¡Feliz 2027! Gracias por confiar en Alimin',
@@ -116,7 +120,7 @@ export const CORREO_CLIENTES = {
         alt: 'Feliz año nuevo 2027. Gracias por confiar en nosotros. Detrás de cada terreno hay un sueño. Gracias por confiarnos el tuyo. Tu confianza es nuestro mejor regalo. Que este nuevo año te traiga momentos felices junto a quienes más quieres, y te acerque a todo lo que te propongas. Con cariño, el equipo de Alimin.',
         url: conUtm('/', UTM_CLIENTES, 'portada'),
       }),
-      fila({ img: 'clientes-deseos', alt: 'Este 2027 te deseamos salud, familia y proyectos.' }),
+      DESEOS,
     ],
     `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr>
     <td align="left" style="padding:18px 7% 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:${SUAVE};">Recibes este saludo porque eres cliente de Alimin Inmobiliaria.<br>Si prefieres no recibir más saludos por correo, responde &laquo;no quiero recibir más correos&raquo;.</td>
@@ -127,20 +131,13 @@ export const CORREO_CLIENTES = {
 export const CORREO_LEADS = {
   nombre: 'Año nuevo 2027 · Leads (sale solo el 01-01 a las 00:00)',
   asunto: '¡Feliz 2027! Un saludo de Alimin',
-  html: marco(UTM_LEADS, `Hola${MARCA_NOMBRE}, que este año te acerque a lo que quieres construir.`, [
+  html: marco(UTM_LEADS, `Hola${MARCA_NOMBRE}, que el 2027 te traiga muchos motivos para celebrar.`, [
     fila({
-      img: 'leads-portada',
-      alt: 'Feliz año nuevo 2027. Que sea un año para cumplir tus proyectos. Que el 2027 llegue con buenas noticias, más tiempo con los tuyos y ganas de empezar algo nuevo. Un abrazo grande para ti y tu familia. Con cariño, el equipo de Alimin.',
+      img: 'leads-mensaje',
+      alt: 'Feliz año nuevo 2027. Que sea un año para cumplir tus proyectos. Que el 2027 llegue con buenas noticias, más tiempo con los tuyos y ganas de empezar algo nuevo. Que no falten los abrazos, las risas y los motivos para celebrar. Un abrazo grande para ti y tu familia. Con cariño, el equipo de Alimin.',
       url: conUtm('/', UTM_LEADS, 'portada'),
     }),
-    fila({
-      img: 'leads-invitacion',
-      alt: '¿Está en tus planes un terreno cerca del mar? Ven a conocer los nuestros en El Tabo.',
-    }),
-    fila(
-      { img: 'leads-lomas', alt: 'Lomas del Mar, 200 y 390 m². Agendar visita.', url: conUtm('/agendar-visita', UTM_LEADS, 'boton-agendar-lomas'), ancho: 300 },
-      { img: 'leads-arena', alt: 'Arena y Sol, 200 m². Agendar visita.', url: conUtm('/agendar-visita-arenas', UTM_LEADS, 'boton-agendar-arena'), ancho: 300 }
-    ),
+    DESEOS,
   ]),
 };
 
